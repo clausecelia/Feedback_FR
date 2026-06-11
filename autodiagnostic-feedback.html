@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Autodiagnostic Feedback — Dirigeants</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --blue-dark: #0C447C; --blue-mid: #185FA5; --blue-light: #E6F1FB; --blue-border: #B5D4F4;
+      --green-dark: #27500A; --green-mid: #3B6D11; --green-light: #EAF3DE; --green-border: #C0DD97;
+      --red-dark: #791F1F; --red-light: #FCEBEB;
+      --amber: #854F0B; --amber-light: #FAEEDA;
+      --text: #111827; --text-sec: #6B7280;
+      --bg: #F9FAFB; --card: #FFFFFF; --border: #E5E7EB; --border-light: #F3F4F6;
+      --r-sm: 6px; --r-md: 10px; --r-lg: 14px;
+      --font: 'Inter', system-ui, -apple-system, sans-serif;
+    }
+    body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; display: flex; align-items: flex-start; justify-content: center; padding: 2rem 1rem; }
+    .container { width: 100%; max-width: 620px; }
+
+    /* MODE BAR */
+    .mode-bar { display: flex; gap: 8px; margin-bottom: .9rem; }
+    .mode-btn {
+      flex: 1; padding: .6rem 1rem; font-size: 13px; font-weight: 500;
+      border-radius: var(--r-md); border: 1px solid var(--border);
+      background: var(--card); color: var(--text-sec); cursor: pointer;
+      transition: all .15s; font-family: var(--font);
+    }
+    .mode-btn.active { background: var(--blue-light); border-color: var(--blue-border); color: var(--blue-dark); font-weight: 600; }
+    .mode-hint {
+      font-size: 12px; color: var(--text-sec);
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: var(--r-md); padding: .55rem .9rem; margin-bottom: 1.2rem;
+    }
+
+    /* PROGRESS */
+    .progress-bar { height: 4px; background: var(--border-light); border-radius: 2px; margin-bottom: 1rem; overflow: hidden; }
+    .progress-fill { height: 100%; background: var(--blue-mid); border-radius: 2px; transition: width .35s ease; }
+    .step-ctr { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text-sec); margin-bottom: .5rem; }
+
+    /* QUESTION CARD */
+    .q-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); padding: 1.4rem; margin-bottom: 1rem; }
+    .q-theme-tag { display: inline-block; font-size: 11px; font-weight: 600; border-radius: 20px; padding: 2px 10px; margin-bottom: .65rem; }
+    .t-posture  { background: var(--green-light); color: var(--green-dark); }
+    .t-confiance{ background: #FAECE7; color: #712B13; }
+    .t-espace   { background: var(--blue-light); color: var(--blue-dark); }
+    .q-text { font-size: 15px; font-weight: 600; line-height: 1.5; margin-bottom: 1rem; color: var(--text); }
+    .options { display: flex; flex-direction: column; gap: .5rem; }
+    .opt-btn {
+      display: flex; align-items: center; gap: 10px;
+      padding: .7rem .95rem; border-radius: var(--r-md);
+      border: 1px solid var(--border); background: var(--card);
+      cursor: pointer; font-size: 13px; color: var(--text);
+      text-align: left; transition: all .15s; font-family: var(--font);
+    }
+    .opt-btn:hover { border-color: #9CA3AF; background: var(--bg); }
+    .opt-btn.selected { border-color: var(--blue-border); background: var(--blue-light); color: var(--blue-dark); }
+    .opt-dot { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid #9CA3AF; flex-shrink: 0; transition: all .15s; }
+    .opt-btn.selected .opt-dot { background: var(--blue-mid); border-color: var(--blue-mid); }
+
+    /* NAV */
+    .nav { display: flex; justify-content: space-between; align-items: center; }
+    .nav-btn {
+      padding: .55rem 1.2rem; font-size: 13px; font-weight: 500;
+      border-radius: var(--r-md); border: 1px solid var(--border);
+      background: var(--card); color: var(--text); cursor: pointer; font-family: var(--font);
+      transition: all .15s;
+    }
+    .nav-btn.primary { background: var(--blue-mid); border-color: var(--blue-mid); color: #fff; }
+    .nav-btn:disabled { opacity: .35; cursor: not-allowed; }
+
+    /* RESULTS */
+    .results { display: none; }
+    .eyebrow { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .07em; color: var(--text-sec); margin-bottom: .6rem; }
+    .score-row { display: grid; grid-template-columns: repeat(3,1fr); gap: .75rem; margin-bottom: 1.1rem; }
+    @media(max-width:480px){ .score-row { grid-template-columns: 1fr; } }
+    .score-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-md); padding: .9rem; text-align: center; }
+    .score-label { font-size: 10px; font-weight: 600; color: var(--text-sec); text-transform: uppercase; letter-spacing: .05em; margin-bottom: .3rem; }
+    .score-val { font-size: 26px; font-weight: 700; }
+    .score-val.red { color: #A32D2D; } .score-val.amber { color: var(--amber); } .score-val.green { color: var(--green-mid); }
+    .score-sublabel { font-size: 11px; color: var(--text-sec); margin-top: 3px; }
+
+    .collective-note { background: var(--green-light); border: 1px solid var(--green-border); border-radius: var(--r-md); padding: .7rem .9rem; font-size: 12px; color: var(--green-dark); margin-bottom: 1rem; }
+
+    .plan-card { background: var(--card); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; margin-bottom: .9rem; }
+    .plan-head { padding: .75rem 1.1rem; border-bottom: 1px solid var(--border); background: var(--bg); font-size: 14px; font-weight: 600; color: var(--text); }
+    .plan-body { padding: .3rem 1.1rem; }
+    .action-item { display: flex; gap: 12px; align-items: flex-start; padding: .65rem 0; border-bottom: 1px solid var(--border-light); }
+    .action-item:last-child { border-bottom: none; }
+    .action-num { width: 24px; height: 24px; border-radius: 50%; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+    .action-num.urgent { background: var(--red-light); color: var(--red-dark); }
+    .action-num.mid { background: var(--amber-light); color: #633806; }
+    .action-num.ok { background: var(--green-light); color: var(--green-dark); }
+    .action-text { font-size: 13px; color: var(--text); line-height: 1.55; }
+    .action-when { font-size: 11px; color: var(--text-sec); margin-top: 3px; }
+
+    .global-msg { background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); padding: .75rem .95rem; font-size: 12px; color: var(--text-sec); margin-bottom: .8rem; line-height: 1.6; }
+    .restart-btn { width: 100%; padding: .65rem; font-size: 13px; color: var(--text-sec); background: var(--bg); border: 1px solid var(--border); border-radius: var(--r-md); cursor: pointer; font-family: var(--font); }
+    .restart-btn:hover { background: var(--border-light); }
+  </style>
+</head>
+<body>
+<div class="container">
+
+  <div class="mode-bar">
+    <button class="mode-btn active" id="btn-solo" onclick="setMode('solo')">
+      <i class="ti ti-user" style="font-size:14px;margin-right:5px"></i>Mode solo
+    </button>
+    <button class="mode-btn" id="btn-equipe" onclick="setMode('equipe')">
+      <i class="ti ti-users" style="font-size:14px;margin-right:5px"></i>Mode réunion d'équipe
+    </button>
+  </div>
+  <div class="mode-hint" id="mode-hint">Répondez seul·e, honnêtement. Le résultat est pour vous.</div>
+
+  <!-- QUIZ -->
+  <div id="quiz-zone">
+    <div class="progress-bar"><div class="progress-fill" id="prog" style="width:0%"></div></div>
+    <div class="step-ctr" id="step-ctr">Question 1 sur 10</div>
+    <div class="q-card">
+      <div id="q-theme"></div>
+      <div class="q-text" id="q-text"></div>
+      <div class="options" id="q-opts"></div>
+    </div>
+    <div class="nav">
+      <button class="nav-btn" id="btn-prev" onclick="prev()" disabled>← Précédent</button>
+      <button class="nav-btn primary" id="btn-next" onclick="next()" disabled>Suivant →</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div class="results" id="results-zone">
+    <div class="eyebrow">Vos résultats</div>
+    <div class="score-row" id="score-row"></div>
+    <div id="collective-note-zone"></div>
+    <div class="plan-card">
+      <div class="plan-head"><i class="ti ti-list-check" style="font-size:14px;margin-right:6px;vertical-align:-2px"></i>Plan d'action personnalisé</div>
+      <div class="plan-body" id="plan-body"></div>
+    </div>
+    <div class="global-msg" id="global-msg"></div>
+    <button class="restart-btn" onclick="restart()"><i class="ti ti-refresh" style="font-size:13px;margin-right:4px"></i>Recommencer</button>
+  </div>
+
+</div>
+<script>
+const questions=[
+  {theme:"Posture dirigeante",tc:"t-posture",text:"Quand un collaborateur exprime un désaccord ou une critique, quelle est la réaction habituelle dans votre organisation ?",opts:[{t:"On écoute et on en discute ouvertement",s:3},{t:"Ça dépend de qui le dit et de comment c'est dit",s:2},{t:"C'est souvent mal reçu ou ignoré",s:1},{t:"Ça n'arrive presque jamais — les gens ne le font pas",s:0}],dim:"posture"},
+  {theme:"Confiance",tc:"t-confiance",text:"Les membres de votre équipe osent-ils dire quand quelque chose ne va pas, sans craindre de conséquences ?",opts:[{t:"Oui, clairement — la parole est libre",s:3},{t:"Certains oui, d'autres non",s:2},{t:"Rarement — il y a une autocensure visible",s:1},{t:"Non, les gens se taisent par prudence",s:0}],dim:"confiance"},
+  {theme:"Espaces de parole",tc:"t-espace",text:"À quelle fréquence tenez-vous des points individuels avec chaque membre de votre équipe directe ?",opts:[{t:"Chaque mois, sans exception",s:3},{t:"De temps en temps, quand on a le temps",s:2},{t:"Rarement — on gère au fil de l'eau",s:1},{t:"Jamais de façon structurée",s:0}],dim:"espace"},
+  {theme:"Posture dirigeante",tc:"t-posture",text:"En tant que dirigeant·e, avez-vous déjà demandé à votre équipe un retour sur votre propre façon de manager ?",opts:[{t:"Oui, régulièrement et explicitement",s:3},{t:"Une ou deux fois, de façon informelle",s:2},{t:"Non, mais j'y pense",s:1},{t:"Non — ce n'est pas quelque chose que je fais",s:0}],dim:"posture"},
+  {theme:"Espaces de parole",tc:"t-espace",text:"Existe-t-il des moments collectifs réguliers (réunion d'équipe, débrief projet…) dans votre organisation ?",opts:[{t:"Oui, planifiés et tenus régulièrement",s:3},{t:"Des réunions existent, mais sans vraie place pour le feedback",s:2},{t:"Très peu — les réunions sont rares ou évitées",s:1},{t:"Non, on travaille chacun de son côté",s:0}],dim:"espace"},
+  {theme:"Confiance",tc:"t-confiance",text:"Lorsqu'une erreur est commise, comment réagit-on généralement dans votre organisation ?",opts:[{t:"On analyse ensemble pour comprendre et s'améliorer",s:3},{t:"On règle ça en tête-à-tête, sans leçon collective",s:2},{t:"On cherche un responsable",s:1},{t:"On évite d'en parler pour ne pas créer de tensions",s:0}],dim:"confiance"},
+  {theme:"Posture dirigeante",tc:"t-posture",text:"Le feedback dans votre organisation circule principalement dans quel sens ?",opts:[{t:"Dans les deux sens — managers et collaborateurs s'échangent des retours",s:3},{t:"Surtout du manager vers le collaborateur",s:2},{t:"Quasi uniquement lors des évaluations annuelles",s:1},{t:"Il n'y a pas vraiment de feedback formalisé",s:0}],dim:"posture"},
+  {theme:"Espaces de parole",tc:"t-espace",text:"Après un projet important, est-ce qu'on prend le temps de faire un bilan collectif ?",opts:[{t:"Oui, c'est systématique",s:3},{t:"Parfois, si on y pense",s:2},{t:"Rarement — on passe directement à la suite",s:1},{t:"Jamais",s:0}],dim:"espace"},
+  {theme:"Confiance",tc:"t-confiance",text:"Comment décririez-vous le niveau de confiance entre la direction et les équipes ?",opts:[{t:"Élevé — les équipes se sentent soutenues et respectées",s:3},{t:"Moyen — ça dépend des personnes et des sujets",s:2},{t:"Fragile — il y a des non-dits et des tensions",s:1},{t:"Faible — le fossé est réel",s:0}],dim:"confiance"},
+  {theme:"Posture dirigeante",tc:"t-posture",text:"Si vous lanciez un outil ou une formation sur le feedback demain, que se passerait-il selon vous ?",opts:[{t:"Les équipes l'adopteraient naturellement — le terrain est prêt",s:3},{t:"Certains joueraient le jeu, d'autres seraient sceptiques",s:2},{t:"Il y aurait de la résistance — la culture n'est pas là",s:1},{t:"Ça ne prendrait pas — les bases manquent",s:0}],dim:"posture"}
+];
+const actions={
+  posture:{
+    0:[{t:"Lors de votre prochaine réunion, posez une question ouverte à votre équipe sur votre propre fonctionnement.",w:"Cette semaine",u:"urgent"},{t:"Communiquez explicitement que le feedback ascendant est attendu et bienvenu.",w:"Dans les 2 semaines",u:"urgent"}],
+    1:[{t:"Formalisez un moment mensuel où vous demandez du feedback sur votre posture de manager.",w:"Ce mois-ci",u:"mid"},{t:"Après chaque décision importante, expliquez votre raisonnement et invitez les retours.",w:"En continu",u:"mid"}],
+    2:[{t:"Continuez à modéliser la posture de feedback ascendant — c'est votre levier le plus puissant.",w:"En continu",u:"ok"}]
+  },
+  confiance:{
+    0:[{t:"Cette semaine, remerciez publiquement quelqu'un qui a pris un risque ou signalé un problème.",w:"Cette semaine",u:"urgent"},{t:"Instaurez une règle simple : on cherche à comprendre avant de chercher un responsable.",w:"Dans le mois",u:"urgent"}],
+    1:[{t:"En réunion, nommez les non-dits : \"J'ai l'impression que certaines choses ne se disent pas — qu'est-ce qui nous en empêche ?\"",w:"Prochaine réunion",u:"mid"},{t:"Mettez en place un canal anonyme temporaire pour recueillir les ressentis d'équipe.",w:"Ce mois-ci",u:"mid"}],
+    2:[{t:"Capitalisez sur la confiance existante en la rendant visible — citez des exemples de feedback bien reçu en réunion.",w:"En continu",u:"ok"}]
+  },
+  espace:{
+    0:[{t:"Planifiez dès cette semaine un point individuel mensuel de 30 min avec chaque collaborateur direct. Bloquez-le dans l'agenda.",w:"Cette semaine",u:"urgent"},{t:"Créez un rituel hebdomadaire minimal : 20 min pour partager ce qui avance, ce qui coince, ce dont on a besoin.",w:"La semaine prochaine",u:"urgent"}],
+    1:[{t:"Réservez 10 min en fin de réunion pour un tour de table \"ce qui a bien marché / ce qu'on changerait\".",w:"Prochaine réunion",u:"mid"},{t:"Instaurez un débrief systématique après chaque projet ou livrable important.",w:"Ce mois-ci",u:"mid"}],
+    2:[{t:"Enrichissez les espaces existants avec des questions de feedback structurées, pas seulement du reporting.",w:"En continu",u:"ok"}]
+  }
+};
+const dimLabels={posture:"Posture dirigeante",confiance:"Confiance",espace:"Espaces de parole"};
+let mode='solo',current=0,answers=new Array(questions.length).fill(null);
+
+function setMode(m){
+  mode=m;
+  document.getElementById('btn-solo').className='mode-btn'+(m==='solo'?' active':'');
+  document.getElementById('btn-equipe').className='mode-btn'+(m==='equipe'?' active':'');
+  document.getElementById('mode-hint').textContent=m==='solo'
+    ?'Répondez seul·e, honnêtement. Le résultat est pour vous.'
+    :'Projetez cette page en réunion. Discutez chaque question ensemble avant de choisir une réponse collective.';
+}
+
+function renderQ(){
+  const q=questions[current];
+  document.getElementById('prog').style.width=Math.round((current/questions.length)*100)+'%';
+  document.getElementById('step-ctr').textContent='Question '+(current+1)+' sur '+questions.length;
+  document.getElementById('q-theme').innerHTML='<span class="q-theme-tag '+q.tc+'">'+q.theme+'</span>';
+  document.getElementById('q-text').textContent=q.text;
+  const opts=document.getElementById('q-opts');
+  opts.innerHTML='';
+  q.opts.forEach((o,i)=>{
+    const b=document.createElement('button');
+    b.className='opt-btn'+(answers[current]===i?' selected':'');
+    b.innerHTML='<span class="opt-dot"></span><span>'+o.t+'</span>';
+    b.onclick=()=>select(i);
+    opts.appendChild(b);
+  });
+  document.getElementById('btn-prev').disabled=current===0;
+  document.getElementById('btn-next').disabled=answers[current]===null;
+  document.getElementById('btn-next').textContent=current===questions.length-1?"Voir mon plan d'action →":"Suivant →";
+}
+
+function select(i){
+  answers[current]=i;
+  document.querySelectorAll('.opt-btn').forEach((b,j)=>b.className='opt-btn'+(j===i?' selected':''));
+  document.getElementById('btn-next').disabled=false;
+}
+function next(){if(current<questions.length-1){current++;renderQ();}else showResults();}
+function prev(){if(current>0){current--;renderQ();}}
+
+function showResults(){
+  document.getElementById('quiz-zone').style.display='none';
+  document.getElementById('results-zone').style.display='block';
+  const dims={posture:{sum:0,count:0},confiance:{sum:0,count:0},espace:{sum:0,count:0}};
+  questions.forEach((q,i)=>{if(answers[i]!==null){dims[q.dim].sum+=q.opts[answers[i]].s;dims[q.dim].count++;}});
+  const sr=document.getElementById('score-row');
+  sr.innerHTML='';
+  const priorities=[];
+  Object.keys(dims).forEach(d=>{
+    const avg=dims[d].count>0?dims[d].sum/dims[d].count:0;
+    const pct=Math.round((avg/3)*100);
+    let cls='green',label='Bonne base';
+    if(pct<40){cls='red';label='Priorité urgente';priorities.unshift(d);}
+    else if(pct<70){cls='amber';label='À renforcer';priorities.push(d);}
+    sr.innerHTML+='<div class="score-card"><div class="score-label">'+dimLabels[d]+'</div><div class="score-val '+cls+'">'+pct+'%</div><div class="score-sublabel">'+label+'</div></div>';
+  });
+  document.getElementById('collective-note-zone').innerHTML=mode==='equipe'
+    ?'<div class="collective-note"><i class="ti ti-users" style="font-size:13px;margin-right:5px"></i>Mode réunion — désignez un responsable et une date pour chaque action avant de clore la séance.</div>':'' ;
+  const pb=document.getElementById('plan-body');
+  pb.innerHTML='';
+  const allActions=[];
+  priorities.forEach(d=>{
+    const avg=dims[d].sum/dims[d].count;
+    const bucket=avg<1?0:avg<2?1:2;
+    (actions[d][bucket]||[]).forEach(a=>allActions.push({...a}));
+  });
+  if(allActions.length===0){
+    pb.innerHTML='<div style="font-size:13px;color:#6B7280;padding:.8rem 0">Vos bases sont solides. Continuez à entretenir les rituels en place.</div>';
+  } else {
+    allActions.forEach((a,i)=>{
+      pb.innerHTML+='<div class="action-item"><div class="action-num '+a.u+'">'+(i+1)+'</div><div><div class="action-text">'+a.t+'</div><div class="action-when"><i class="ti ti-clock" style="font-size:11px;margin-right:3px"></i>'+a.w+'</div></div></div>';
+    });
+  }
+  const totalAvg=Object.values(dims).reduce((s,d)=>s+(d.count>0?d.sum/d.count:0),0)/3;
+  const gp=Math.round((totalAvg/3)*100);
+  document.getElementById('global-msg').innerHTML='<i class="ti ti-bulb" style="font-size:13px;margin-right:5px;vertical-align:-2px"></i>'+(
+    gp<40?'Les fondations manquent encore. Commencez par les actions urgentes avant tout déploiement d\'outil.'
+    :gp<70?'Des bases existent, mais des zones fragiles freinent le déploiement. Consolidez avant d\'accélérer.'
+    :'Le terrain est prêt. Vous pouvez avancer sur les autres modules avec confiance.'
+  );
+}
+function restart(){
+  current=0;answers=new Array(questions.length).fill(null);
+  document.getElementById('results-zone').style.display='none';
+  document.getElementById('collective-note-zone').innerHTML='';
+  document.getElementById('quiz-zone').style.display='block';
+  renderQ();
+}
+renderQ();
+</script>
+</body>
+</html>
